@@ -76,25 +76,29 @@ def is_tongue_out(face_landmarks):
     mouth_openness = bottom_lip.y - top_lip.y
     return mouth_openness > 0.05
 
-def is_prayer_gesture(hand_landmarks, hand_landmarks_2):
-    def fingers_extended(hand):
-        index_extended = hand.landmark[8].y < hand.landmark[6].y
-        middle_extended = hand.landmark[12].y < hand.landmark[10].y
-        ring_extended = hand.landmark[16].y < hand.landmark[14].y
-        pinky_extended = hand.landmark[20].y < hand.landmark[18].y
-        return index_extended and middle_extended and ring_extended and pinky_extended
-
-    if not (fingers_extended(hand_landmarks) and fingers_extended(hand_landmarks_2)):
+def is_prayer_gesture(hand_landmarks_list):
+    if len(hand_landmarks_list) < 2:
         return False
 
-    idx_tip_1 = hand_landmarks.landmark[8]
-    idx_tip_2 = hand_landmarks_2.landmark[8]
-    wrist_1 = hand_landmarks.landmark[0]
-    wrist_2 = hand_landmarks_2.landmark[0]
+    def fingers_up(hand):
+        tips = [8, 12, 16, 20]
+        pips = [6, 10, 14, 18]
+        return sum(1 for t, p in zip(tips, pips) if hand.landmark[t].y < hand.landmark[p].y)
 
-    tips_close_x = abs(idx_tip_1.x - idx_tip_2.x) < 0.08
-    tips_close_y = abs(idx_tip_1.y - idx_tip_2.y) < 0.1
-    wrists_close_x = abs(wrist_1.x - wrist_2.x) < 0.15
+    hand_a, hand_b = hand_landmarks_list[0], hand_landmarks_list[1]
+    extended_a = fingers_up(hand_a)
+    extended_b = fingers_up(hand_b)
+    if extended_a < 2 or extended_b < 2:
+        return False
+
+    idx_tip_a = hand_a.landmark[8]
+    idx_tip_b = hand_b.landmark[8]
+    wrist_a = hand_a.landmark[0]
+    wrist_b = hand_b.landmark[0]
+
+    tips_close_x = abs(idx_tip_a.x - idx_tip_b.x) < 0.15
+    tips_close_y = abs(idx_tip_a.y - idx_tip_b.y) < 0.12
+    wrists_close_x = abs(wrist_a.x - wrist_b.x) < 0.25
 
     return tips_close_x and tips_close_y and wrists_close_x
 
@@ -106,6 +110,7 @@ def main():
     
     current_gesture = 'default'
     gesture_start_time = time.time()
+    prayer_frames = 0
     
     print("Press 'q' or 'ESC' to exit.")
     
@@ -130,7 +135,12 @@ def main():
             for hand_landmarks in hand_landmarks_list:
                 mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
             
-            if len(hand_landmarks_list) >= 2 and is_prayer_gesture(hand_landmarks_list[0], hand_landmarks_list[1]):
+            if is_prayer_gesture(hand_landmarks_list):
+                prayer_frames += 1
+            else:
+                prayer_frames = max(0, prayer_frames - 2)
+            
+            if prayer_frames >= 3:
                 detected_gesture = 'pray'
             else:
                 hand_landmarks = hand_landmarks_list[0]
