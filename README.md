@@ -16,6 +16,7 @@
 - 🤙 Throw a **Shaka** and the cat rocks out.
 - 🤫 Put your finger to your lips and the cat goes **"Chup!"**
 - 😜 Open your mouth wide and the cat starts **licking**.
+- 🙏 Bring your hands together in **prayer** and the cat prays with you.
 
 The app opens two live windows — your webcam feed (with detected landmarks drawn on it) and a separate window that swaps between animated cat memes based on what you do.
 
@@ -38,6 +39,7 @@ The app opens two live windows — your webcam feed (with detected landmarks dra
 | 🕶️ **Shaka** ("Call me") | Extend thumb + pinky, keep other fingers folded | 🐈 Rocking cat (`rocked.gif`) |
 | 🤫 **Shh** ("Quiet") | Extend index finger, place it near your mouth | 🐱 Silent cat (`chup.gif`) |
 | 😝 **Tongue out** | Open your mouth wide | 😋 Licking cat (`lick.gif`) |
+| 🙏 **Prayer** ("Namaste") | Bring both hands together, palms touching, fingers pointing up | 🧎 Praying cat (`pray.png`) |
 | 😐 **Default** | Do none of the above | 🐾 Polite cat (`default.webp`) |
 
 > **Tip:** Gestures are detected on the hand facing the camera. If it isn't reacting, try a different hand or better lighting.
@@ -112,9 +114,10 @@ cat-meme-gesture/
 ├── requirements.txt     # Python dependencies
 ├── cats/                # Cat meme assets
 │   ├── default.webp     # Default polite cat (static)
-│   ├── chup.gif         # "Shh" silent cat (animated)
-│   ├── lick.gif         # Tongue-out licking cat (animated)
-│   └── rocked.gif       # Shaka rocking cat (animated)
+│   ├── chup.gif       # "Shh" silent cat (animated)
+│   ├── lick.gif       # Tongue-out licking cat (animated)
+│   ├── pray.png       # Prayer/Namaste cat (static)
+│   └── rocked.gif     # Shaka rocking cat (animated)
 ├── .gitignore           # Ignored files (venv, caches, etc.)
 └── README.md            # This file
 ```
@@ -129,6 +132,7 @@ cat-meme-gesture/
    - *Shaka*: thumb & pinky extended, index/middle/ring folded.
    - *Shh*: index finger extended near the mouth (checked against face landmarks).
    - *Tongue out*: mouth openness (`bottom lip − top lip`) exceeds a threshold.
+   - *Prayer*: both hands with all fingers extended, fingertips and wrists close together.
 4. **React** — The matching meme's frames are decoded once (via Pillow) and looped at ~10 FPS in a separate window.
 5. **Switch** — Gesture changes reset the animation timer so reactions feel instant.
 
@@ -141,6 +145,7 @@ cat-meme-gesture/
 - [ ] Overlay the meme directly onto the webcam feed.
 - [ ] Add an emoji overlay for landmark visualization.
 - [ ] Web export (browser-based via MediaPipe JS).
+- [x] Prayer/Namaste gesture with both hands.
 
 ---
 

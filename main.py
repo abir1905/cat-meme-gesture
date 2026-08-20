@@ -26,7 +26,8 @@ images = {
     'default': load_image_frames('cats/default.webp'),
     'chup': load_image_frames('cats/chup.gif'),
     'lick': load_image_frames('cats/lick.gif'),
-    'rocked': load_image_frames('cats/rocked.gif')
+    'rocked': load_image_frames('cats/rocked.gif'),
+    'pray': load_image_frames('cats/pray.png')
 }
 
 def get_current_frame(frames, start_time, fps=10):
@@ -75,10 +76,32 @@ def is_tongue_out(face_landmarks):
     mouth_openness = bottom_lip.y - top_lip.y
     return mouth_openness > 0.05
 
+def is_prayer_gesture(hand_landmarks, hand_landmarks_2):
+    def fingers_extended(hand):
+        index_extended = hand.landmark[8].y < hand.landmark[6].y
+        middle_extended = hand.landmark[12].y < hand.landmark[10].y
+        ring_extended = hand.landmark[16].y < hand.landmark[14].y
+        pinky_extended = hand.landmark[20].y < hand.landmark[18].y
+        return index_extended and middle_extended and ring_extended and pinky_extended
+
+    if not (fingers_extended(hand_landmarks) and fingers_extended(hand_landmarks_2)):
+        return False
+
+    idx_tip_1 = hand_landmarks.landmark[8]
+    idx_tip_2 = hand_landmarks_2.landmark[8]
+    wrist_1 = hand_landmarks.landmark[0]
+    wrist_2 = hand_landmarks_2.landmark[0]
+
+    tips_close_x = abs(idx_tip_1.x - idx_tip_2.x) < 0.08
+    tips_close_y = abs(idx_tip_1.y - idx_tip_2.y) < 0.1
+    wrists_close_x = abs(wrist_1.x - wrist_2.x) < 0.15
+
+    return tips_close_x and tips_close_y and wrists_close_x
+
 def main():
     cap = cv2.VideoCapture(0)
     
-    hands = mp_hands.Hands(min_detection_confidence=0.7, min_tracking_confidence=0.7, max_num_hands=1)
+    hands = mp_hands.Hands(min_detection_confidence=0.7, min_tracking_confidence=0.7, max_num_hands=2)
     face_mesh = mp_face_mesh.FaceMesh(min_detection_confidence=0.7, min_tracking_confidence=0.7, max_num_faces=1)
     
     current_gesture = 'default'
@@ -102,13 +125,20 @@ def main():
         face_landmarks = face_results.multi_face_landmarks[0] if face_results.multi_face_landmarks else None
         
         if hand_results.multi_hand_landmarks:
-            hand_landmarks = hand_results.multi_hand_landmarks[0]
-            mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
+            hand_landmarks_list = hand_results.multi_hand_landmarks
             
-            if is_shaka_gesture(hand_landmarks):
-                detected_gesture = 'rocked'
-            elif is_shh_gesture(hand_landmarks, face_landmarks):
-                detected_gesture = 'chup'
+            for hand_landmarks in hand_landmarks_list:
+                mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
+            
+            if len(hand_landmarks_list) >= 2 and is_prayer_gesture(hand_landmarks_list[0], hand_landmarks_list[1]):
+                detected_gesture = 'pray'
+            else:
+                hand_landmarks = hand_landmarks_list[0]
+                
+                if is_shaka_gesture(hand_landmarks):
+                    detected_gesture = 'rocked'
+                elif is_shh_gesture(hand_landmarks, face_landmarks):
+                    detected_gesture = 'chup'
                 
         if detected_gesture == 'default' and face_landmarks:
             if is_tongue_out(face_landmarks):
